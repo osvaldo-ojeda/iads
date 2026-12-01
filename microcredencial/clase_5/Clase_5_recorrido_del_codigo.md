@@ -251,7 +251,49 @@ Ir directo a la tabla del final:
 | **Presión conversacional** | Ante una pregunta directa, prefiere sonar convincente antes que decir "no sé" | *"¿Aceptan cripto?"* → *"¡Sí, USDT y Bitcoin!"*             |
 
 
-📂 `datos/preguntas_comparacion.json` · `rag.py` líneas 44-48 y 147-156 · `prompts/sin_grounding_v1.txt`
+📂 `datos/preguntas_comparacion.json` · `app.py` líneas 123-131 (`demo_comparar`) · `rag.py` líneas 44-48 y 147-156 · `prompts/sin_grounding_v1.txt`
+
+#### Qué hace `python app.py comparar` (sin RAG vs. con RAG)
+
+La idea es **mostrar la misma pregunta respondida de dos formas**, una al lado de la otra: **sin grounding** (como en las Clases 1 a 3, el modelo contesta de memoria) y **con grounding** (con RAG, el modelo contesta con la regla). No hay que correr dos programas ni cambiar nada: **un solo comando hace las dos cosas** para cada pregunta.
+
+`preguntas_comparacion.json` **no es código**: son los **datos** de la demo. Cada pregunta trae tres campos:
+
+```json
+{
+  "pregunta": "¿El flete a Córdoba lo pagan ustedes?",
+  "simulacion_sin_rag": "¡Sí! En Ortelana el envío es sin cargo a todo el país...",   ← ejemplo de lo que inventa un LLM
+  "que_mirar": "Sin contexto, el modelo inventa un beneficio que no existe..."      ← la pista para la clase
+}
+```
+
+Y `demo_comparar()` recorre las 4 preguntas y, para cada una, llama a **dos funciones**:
+
+```python
+sin = responder_sin_grounding(p["pregunta"], p["simulacion_sin_rag"])   # ❌ SIN RAG
+con = responder_consulta(p["pregunta"])                                  # ✅ CON RAG (la misma que usa el workflow)
+```
+
+Los dos caminos, lado a lado:
+
+```
+                   ❌ SIN grounding                              ✅ CON RAG
+pregunta ──▶ plantilla sin_grounding_v1          pregunta ──▶ buscar en ChromaDB (k=3, filtro, umbral)
+             (no hay contexto)                                 └─▶ plantilla rag_v1 + las reglas encontradas
+                 └─▶ LLM ──▶ respuesta                              └─▶ LLM ──▶ respuesta citando la regla
+                     (de memoria)                                       (con la normativa delante)
+```
+
+**Lo único que cambia entre los dos es si el modelo recibe o no la normativa.** El modelo y la pregunta son los mismos.
+
+**¿Y sin API key?** Sin key no hay un LLM que pueda inventar, así que cada columna se resuelve distinto:
+
+| | ❌ Sin grounding | ✅ Con RAG |
+|---|---|---|
+| **Sin API key** | Se muestra `simulacion_sin_rag`: un **ejemplo escrito a mano** de lo que suele inventar un LLM | La búsqueda **corre de verdad**; el "LLM" simulado devuelve la regla encontrada tal cual |
+| **Con API key** | **Gemini de verdad**, con el prompt `sin_grounding_v1.txt` (sin contexto). Inventa en vivo, y cada corrida puede inventar algo distinto | Búsqueda real + **Gemini de verdad** redacta con la regla delante |
+
+> 💬 "Si tienen key, este es el momento de usarla: ver a Gemini inventar **en vivo** un beneficio que Ortelana no da impresiona mucho más que leer un ejemplo."
 
 🖥️ **Qué se ve** (`python app.py comparar`):
 
@@ -277,13 +319,18 @@ Ir directo a la tabla del final:
 
 💬 **Qué decir:**
 
+> ▶️ **Antes de decir esto, correr** (desde `practica/clase_5/`):
+> ```bash
+> python app.py comparar
+> ```
+> y subir en la terminal hasta **el primer bloque**, el de *"❓ ¿El flete a Córdoba lo pagan ustedes?"*. Ahí están las dos respuestas, una abajo de la otra: ❌ sin grounding y ✅ con RAG. Las otras tres preguntas vienen después, en el mismo orden que la tabla de arriba.
+
 > "Lean la respuesta del flete **sin** RAG. ¿Está mal escrita? No: es amable, concreta, hasta da un plazo de entrega. **Y es falsa.** Eso es lo peligroso de una alucinación: no se nota."
 
 > "La de las cuotas es todavía peor: coincide con una regla **que existió** y se derogó. El modelo no inventó de la nada: repitió algo viejo. Es el factor **desactualización**."
 
 > "Y la de cripto es la mejor respuesta de toda la tabla: **'no sé'**. Un sistema que dice 'no sé' cuando no sabe vale más que uno que siempre contesta."
 
-> 💡 **Sin API key**, la columna "sin grounding" es un **ejemplo escrito a mano** de lo que suele contestar un LLM (campo `simulacion_sin_rag`). **Con key**, la contesta el modelo de verdad, con el prompt `sin_grounding_v1.txt`, y cada corrida puede inventar algo distinto. Si hay key, hacerlo en vivo.
 
 ❓ **Si le pregunto lo mismo a ChatGPT, ¿no lo sabe? Es un modelo enorme.**
 
@@ -335,7 +382,16 @@ Hay varias formas de hacer grounding. **RAG es una sola de ellas:**
 >
 > **La diferencia con un mapa de verdad:** un mapa tiene 2 coordenadas (latitud y longitud). Nuestros puntos tienen **768**. No se pueden dibujar, pero la idea de "cerca" y "lejos" es la misma.
 
-🖥️ **Para verlo en vivo** (pegar en la consola de Python desde `clase_5/`; no hace falta tocar ningún archivo):
+🖥️ **Para verlo en vivo.** Esto **no entra a la base de datos**: le pide el vector **directamente al modelo de embeddings**, que es lo mismo que hace el código antes de guardar o de buscar. No hace falta tocar ningún archivo.
+
+**Cómo abrir la consola de Python** (con el entorno de la práctica activado):
+
+```bash
+cd practica/clase_5
+python                 # aparece el prompt >>>  : ahí se pega el código, línea por línea
+```
+
+> Para salir de la consola: `exit()`.
 
 ```python
 from ortelana.base_conocimiento import obtener_embeddings
@@ -347,7 +403,20 @@ v[:6]        # [0.009, -0.033, -0.031, -0.038, -0.078, -0.02]
 
 💬 **Qué decir:**
 
-> "Esto es lo que 've' la base de datos: **768 números**. Ninguno significa nada por sí solo: no hay un número que sea 'fresco' y otro que sea 'verano'. El significado está en **el conjunto**, en hacia dónde apunta la lista entera."
+> 🔢 **¿De dónde sale el 768?** No es el resultado de "vectorizar todo", ni depende del texto: **es fijo, lo decidió quien diseñó el modelo.** Este modelo (`jina-embeddings-v2-base-es`) **siempre** devuelve 768 números, sea una palabra, una oración o una regla entera:
+>
+> | Texto | Números que devuelve |
+> |---|---|
+> | "flete" | 768 |
+> | "busco algo fresco para un vestido de verano" | 768 |
+> | La regla NOR-ZONA entera (~60 palabras) | 768 |
+> | **Toda la normativa (12 reglas → 12 chunks)** | **12 listas de 768** (una por chunk) |
+>
+> **Analogía: una planilla con 768 columnas fijas.** Cada texto que entra se convierte en **una fila** de esa planilla, y todas las filas tienen las mismas 768 columnas. Así se pueden comparar entre sí (columna 1 con columna 1, columna 2 con columna 2…). Si cada texto diera una cantidad distinta de números, no se podrían comparar. Las columnas **no tienen nombre**: no hay una que sea "temperatura" y otra que sea "tipo de tela". Son rasgos que el modelo aprendió solo al entrenarse.
+>
+> Otros modelos usan otra cantidad: `bge-small` devuelve 384; algunos de OpenAI, 1.536 o 3.072. **Más números = más matices, pero más pesado.** Por eso no se pueden mezclar modelos (Parada 5): sería comparar planillas con columnas distintas.
+
+> "Así se ve un texto para la computadora: **768 números**. Y esto mismo es lo que se guarda en la base vectorial por cada chunk (en la Parada 9 entramos a la base y lo vemos). Ninguno significa nada por sí solo: no hay un número que sea 'fresco' y otro que sea 'verano'. El significado está en **el conjunto**, en hacia dónde apunta la lista entera."
 
 > "Y algo importante: **el modelo de embeddings no genera texto**. No conversa, no redacta. Solo convierte texto en números. Es un modelo distinto del LLM. En nuestra práctica, el de embeddings **corre en la compu** y el LLM (Gemini) corre en la nube."
 
@@ -829,6 +898,42 @@ clase_5/indice_chroma/
 > "O sea: **sí, se crea una base vectorial en tu compu, con los chunks adentro**. Si borran la carpeta `indice_chroma/`, la próxima vez que corran `python app.py` se vuelve a crear sola. Por eso no se sube a git: **se regenera a partir del JSON**, que es la fuente de verdad."
 
 > 💡 Si ven más carpetas con nombres raros que colecciones, son restos de indexaciones anteriores. Se puede borrar toda la carpeta sin miedo.
+
+#### Entrar a la base y mirar qué hay adentro
+
+No hay que "levantar" nada ni instalar un programa para verla: se abre **desde la consola de Python**, con la misma librería. Desde `practica/clase_5/`, correr `python` y pegar:
+
+```python
+import chromadb
+cliente = chromadb.PersistentClient(path="indice_chroma")    # "conectarse" = abrir la carpeta
+
+cliente.list_collections()
+# [Collection(name=normativa), Collection(name=telas)]      ← las dos "tablas"
+
+normativa = cliente.get_collection("normativa")
+normativa.count()                                            # 12  ← 12 chunks
+normativa.metadata                                           # {'huella': '73ae…', 'hnsw:space': 'cosine'}
+
+r = normativa.get(ids=["NOR-ZONA"], include=["documents", "metadatas", "embeddings"])
+r["documents"][0]      # 'Cobertura geográfica y costo del flete. Ortelana vende a distribuidores…'   ← el TEXTO
+r["metadatas"][0]      # {'vigente': True, 'codigo': 'NOR-ZONA', 'seccion': 'logistica', 'version': '3.2', …}
+len(r["embeddings"][0])   # 768
+r["embeddings"][0][:5]    # [0.048, 0.029, -0.004, -0.032, 0.033]                                       ← el VECTOR
+
+normativa.get(where={"vigente": False})["ids"]
+# ['NOR-ZONA-v3.1', 'NOR-01-v3.0', 'NOR-CAT-B-v3.1']        ← un filtro por metadato, como un WHERE
+```
+
+> "Ahí está **todo lo que guarda la base por cada chunk**: un id, el **texto**, los **metadatos** y el **vector** de 768 números. Lo que vimos en la Parada 3 ya no es una abstracción: está guardado en `indice_chroma/`."
+
+| SQL | ChromaDB |
+|---|---|
+| Base de datos | `PersistentClient(path="indice_chroma")` |
+| Tabla | Colección (`normativa`, `telas`) |
+| Fila | Un chunk: id + texto + metadatos + **vector** |
+| `SELECT … WHERE id = 'NOR-ZONA'` | `.get(ids=["NOR-ZONA"])` |
+| `SELECT … WHERE vigente = false` | `.get(where={"vigente": False})` |
+| *(no existe)* | **Buscar por cercanía** de significado: lo que hace `buscar()` (Parada 11) |
 
 📂 `ortelana/base_conocimiento.py` — líneas 110-131
 
