@@ -1,0 +1,5 @@
+# Índice vectorial de ChromaDB: se genera solo (python app.py indexar)
+indice_chroma/
+
+# Entorno de uv (uv sync / uv run lo crean solos)
+.venv/
