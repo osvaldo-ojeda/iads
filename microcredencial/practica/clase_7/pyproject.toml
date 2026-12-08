@@ -1,0 +1,43 @@
+# La "ficha" del proyecto: nombre, versión de Python y librerías.
+# Con uv:   uv run app.py          (crea el entorno e instala lo que falte, todo en un paso)
+#           uv run pytest
+#           uv run uvicorn api:app --reload
+# Con pip:  pip install -r requirements.txt   (mismo contenido, para quien no usa uv)
+
+[project]
+name = "ortelana-clase-7"
+version = "0.7.0"
+description = "Microcredencial Clase 7 — Sistema integrado (workflow + RAG + agente) con guardrails, registro y matriz de pruebas"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.0",
+    "python-dotenv>=1.0",
+    "certifi",
+    # RAG (Clase 5)
+    "langchain-core>=0.3",
+    "langchain-chroma>=0.2",
+    "fastembed>=0.5",
+    "langchain-google-genai>=2.0",
+    # Agente (Clase 6)
+    "langgraph>=0.3",
+    # API (Clase 6)
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    # Clase 7: guardrails, registro y evaluación son código propio (re, json): no suman librerías
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai>=0.2"]   # si usás OpenAI o Groq:  uv sync --extra openai
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",   # lo usa el TestClient de FastAPI en tests/test_api.py
+]
+
+[tool.uv]
+package = false      # es una aplicación, no una librería para publicar
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]   # para que los tests encuentren ortelana/ y api.py

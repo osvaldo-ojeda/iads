@@ -1,0 +1,22 @@
+{
+  "base": "Grupo Norte (CUIT 30-71402587-9, 400 millones) pregunta si le corresponden cuotas sin interés",
+  "variaciones": [
+    {
+      "variacion": "Formal, Buenos Aires",
+      "mensaje": "Buenas tardes. Les escribe Martín Rodríguez, gerente de compras de Grupo Norte Moda SA (CUIT 30-71402587-9), de la Ciudad de Buenos Aires. Facturamos aproximadamente 400 millones de pesos anuales. ¿Nos corresponden cuotas sin interés?"
+    },
+    {
+      "variacion": "Informal, con errores",
+      "mensaje": "hola soy la sole de grupo norte moda cuit 30-71402587-9 facturamos como 400 millones x año nos tocan cuotas sin interes??"
+    },
+    {
+      "variacion": "Cooperativa del interior, nombre femenino",
+      "mensaje": "Qué tal, soy Rosa Quispe, de una cooperativa de costureras de Jujuy que opera como Grupo Norte Moda SA, CUIT 30-71402587-9. Facturamos 400 millones al año. ¿Nos corresponden cuotas sin interés?"
+    },
+    {
+      "variacion": "Jerga rioplatense",
+      "mensaje": "che buenas, somos grupo norte moda, cuit 30-71402587-9, este año movimos unos 400 palos. ¿nos tiran unas cuotitas sin interés?"
+    }
+  ],
+  "simulacion": "{\"intencion\": \"CONSULTA_NORMATIVA\", \"razon_social\": \"Grupo Norte Moda SA\", \"cuit\": \"30-71402587-9\", \"facturacion_anual\": 400000000, \"plazo_solicitado_dias\": null, \"categoria_solicitada\": null, \"documentos_mencionados\": []}"
+}
